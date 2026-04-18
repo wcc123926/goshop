@@ -103,6 +103,8 @@ export interface Order {
   user: User
   coupon_code: string
   status: string
+  payment_status: string
+  shipping_status: string
   total_price: number
   lines: OrderLine[]
   created_at: string
@@ -236,13 +238,17 @@ export interface ProductsQueryParams {
 export interface OrdersQueryParams {
   code?: string
   status?: string
+  payment_status?: string
+  shipping_status?: string
   page?: number
   limit?: number
 }
 
 export interface BatchUpdateOrderStatusRequest {
   order_ids: string[]
-  status: string
+  status?: string
+  payment_status?: string
+  shipping_status?: string
 }
 
 export interface BatchUpdateOrderStatusResponse {

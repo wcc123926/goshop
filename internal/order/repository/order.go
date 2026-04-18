@@ -138,6 +138,12 @@ func (r *orderRepo) GetAllOrders(ctx context.Context, req *domain.ListAdminOrder
 	if req.Status != "" {
 		query = append(query, dbs.NewQuery("status = ?", req.Status))
 	}
+	if req.PaymentStatus != "" {
+		query = append(query, dbs.NewQuery("payment_status = ?", req.PaymentStatus))
+	}
+	if req.ShippingStatus != "" {
+		query = append(query, dbs.NewQuery("shipping_status = ?", req.ShippingStatus))
+	}
 
 	order := "created_at"
 	if req.OrderBy != "" {

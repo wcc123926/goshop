@@ -26,6 +26,40 @@ func (s OrderStatus) IsValid() bool {
 	return false
 }
 
+type PaymentStatus string
+
+const (
+	PaymentStatusPending   PaymentStatus = "pending"
+	PaymentStatusPaid      PaymentStatus = "paid"
+	PaymentStatusRefunded  PaymentStatus = "refunded"
+)
+
+func (s PaymentStatus) IsValid() bool {
+	switch s {
+	case PaymentStatusPending, PaymentStatusPaid, PaymentStatusRefunded:
+		return true
+	}
+	return false
+}
+
+type ShippingStatus string
+
+const (
+	ShippingStatusPending   ShippingStatus = "pending"
+	ShippingStatusProcessing ShippingStatus = "processing"
+	ShippingStatusShipped   ShippingStatus = "shipped"
+	ShippingStatusDelivered ShippingStatus = "delivered"
+	ShippingStatusReturned  ShippingStatus = "returned"
+)
+
+func (s ShippingStatus) IsValid() bool {
+	switch s {
+	case ShippingStatusPending, ShippingStatusProcessing, ShippingStatusShipped, ShippingStatusDelivered, ShippingStatusReturned:
+		return true
+	}
+	return false
+}
+
 type Order struct {
 	ID             string     `json:"id" gorm:"unique;not null;index;primary_key"`
 	CreatedAt      time.Time  `json:"created_at"`
@@ -40,6 +74,8 @@ type Order struct {
 	FinalPrice     float64      `json:"final_price" gorm:"default:0"`
 	CouponCode     string       `json:"coupon_code"`
 	Status         OrderStatus  `json:"status"`
+	PaymentStatus  PaymentStatus `json:"payment_status" gorm:"default:pending;index"`
+	ShippingStatus ShippingStatus `json:"shipping_status" gorm:"default:pending;index"`
 }
 
 func (order *Order) BeforeCreate(tx *gorm.DB) error {
@@ -48,6 +84,12 @@ func (order *Order) BeforeCreate(tx *gorm.DB) error {
 
 	if order.Status == "" {
 		order.Status = OrderStatusNew
+	}
+	if order.PaymentStatus == "" {
+		order.PaymentStatus = PaymentStatusPending
+	}
+	if order.ShippingStatus == "" {
+		order.ShippingStatus = ShippingStatusPending
 	}
 
 	return nil
