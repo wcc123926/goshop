@@ -42,6 +42,26 @@ type ListOrderReq struct {
 	OrderDesc bool   `json:"-" form:"order_desc"`
 }
 
+type ListAdminOrderReq struct {
+	Code      string `json:"code,omitempty" form:"code"`
+	Status    string `json:"status,omitempty" form:"status"`
+	Page      int64  `json:"-" form:"page"`
+	Limit     int64  `json:"-" form:"limit"`
+	OrderBy   string `json:"-" form:"order_by"`
+	OrderDesc bool   `json:"-" form:"order_desc"`
+}
+
+type BatchUpdateOrderStatusReq struct {
+	OrderIDs []string `json:"order_ids" validate:"required,min=1"`
+	Status   string   `json:"status" validate:"required"`
+}
+
+type BatchUpdateOrderStatusRes struct {
+	Updated   int      `json:"updated"`
+	Failed    int      `json:"failed"`
+	FailedIDs []string `json:"failed_ids,omitempty"`
+}
+
 type ListOrderRes struct {
 	Orders     []*Order           `json:"orders,omitempty"`
 	Pagination *paging.Pagination `json:"pagination,omitempty"`

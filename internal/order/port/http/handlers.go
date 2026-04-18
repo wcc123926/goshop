@@ -175,6 +175,66 @@ func (a *OrderHandler) UpdateOrderStatus(c *gin.Context) {
 	response.JSON(c, http.StatusOK, res)
 }
 
+// GetAllOrders godoc
+//
+//	@Summary	get all orders (admin)
+//	@Tags		orders
+//	@Produce	json
+//	@Security	ApiKeyAuth
+//	@Param		_	query		domain.ListAdminOrderReq	true	"Query"
+//	@Success	200	{object}	domain.ListOrderRes
+//	@Router		/api/v1/orders/admin [get]
+func (a *OrderHandler) GetAllOrders(c *gin.Context) {
+	var req domain.ListAdminOrderReq
+	if err := c.ShouldBindQuery(&req); err != nil {
+		logger.Error("Failed to parse request req: ", err)
+		apperror.Wrap(apperror.ErrBadRequest, err).HTTPError(c)
+		return
+	}
+
+	orders, pagination, err := a.service.GetAllOrders(c, &req)
+	if err != nil {
+		logger.Error("Failed to get orders: ", err)
+		apperror.ToHTTPError(c, err, http.StatusInternalServerError, "Something went wrong")
+		return
+	}
+
+	var res domain.ListOrderRes
+	res.Pagination = pagination
+	if err := utils.Copy(&res.Orders, &orders); err != nil {
+		apperror.ToHTTPError(c, err, http.StatusInternalServerError, "Something went wrong")
+		return
+	}
+	response.JSON(c, http.StatusOK, res)
+}
+
+// BatchUpdateOrderStatus godoc
+//
+//	@Summary	batch update order status (admin)
+//	@Tags		orders
+//	@Produce	json
+//	@Security	ApiKeyAuth
+//	@Param		_	body		domain.BatchUpdateOrderStatusReq	true	"Body"
+//	@Success	200	{object}	domain.BatchUpdateOrderStatusRes
+//	@Router		/api/v1/orders/batch-status [put]
+func (a *OrderHandler) BatchUpdateOrderStatus(c *gin.Context) {
+	var req domain.BatchUpdateOrderStatusReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		logger.Error("Failed to get body", err)
+		apperror.Wrap(apperror.ErrBadRequest, err).HTTPError(c)
+		return
+	}
+
+	res, err := a.service.BatchUpdateOrderStatus(c, &req)
+	if err != nil {
+		logger.Error("Failed to batch update order status: ", err.Error())
+		apperror.ToHTTPError(c, err, http.StatusInternalServerError, "Something went wrong")
+		return
+	}
+
+	response.JSON(c, http.StatusOK, res)
+}
+
 // CancelOrder godoc
 //
 //	@Summary	cancel order

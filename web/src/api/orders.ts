@@ -4,6 +4,8 @@ import type {
   Order,
   OrdersQueryParams,
   PaginatedResponse,
+  BatchUpdateOrderStatusRequest,
+  BatchUpdateOrderStatusResponse,
 } from '@/types'
 
 export const ordersApi = {
@@ -16,6 +18,16 @@ export const ordersApi = {
     params?: OrdersQueryParams
   ): Promise<PaginatedResponse<Order>> => {
     const response = await apiClient.get('/orders', { params })
+    return {
+      items: response.data.result.orders ?? [],
+      pagination: response.data.result.pagination,
+    }
+  },
+
+  getAdminOrders: async (
+    params?: OrdersQueryParams
+  ): Promise<PaginatedResponse<Order>> => {
+    const response = await apiClient.get('/orders/admin', { params })
     return {
       items: response.data.result.orders ?? [],
       pagination: response.data.result.pagination,
@@ -36,6 +48,13 @@ export const ordersApi = {
     const response = await apiClient.put(`/orders/${id}/status`, null, {
       params: { status },
     })
+    return response.data.result
+  },
+
+  batchUpdateOrderStatus: async (
+    data: BatchUpdateOrderStatusRequest
+  ): Promise<BatchUpdateOrderStatusResponse> => {
+    const response = await apiClient.put('/orders/batch-status', data)
     return response.data.result
   },
 }
