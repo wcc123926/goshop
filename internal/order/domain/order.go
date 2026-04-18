@@ -13,6 +13,8 @@ type Order struct {
 	FinalPrice     float64      `json:"final_price"`
 	CouponCode     string       `json:"coupon_code,omitempty"`
 	Status         string       `json:"status"`
+	PaymentStatus  string       `json:"payment_status"`
+	ShippingStatus string       `json:"shipping_status"`
 }
 
 type OrderLine struct {
@@ -43,17 +45,21 @@ type ListOrderReq struct {
 }
 
 type ListAdminOrderReq struct {
-	Code      string `json:"code,omitempty" form:"code"`
-	Status    string `json:"status,omitempty" form:"status"`
-	Page      int64  `json:"-" form:"page"`
-	Limit     int64  `json:"-" form:"limit"`
-	OrderBy   string `json:"-" form:"order_by"`
-	OrderDesc bool   `json:"-" form:"order_desc"`
+	Code           string `json:"code,omitempty" form:"code"`
+	Status         string `json:"status,omitempty" form:"status"`
+	PaymentStatus  string `json:"payment_status,omitempty" form:"payment_status"`
+	ShippingStatus string `json:"shipping_status,omitempty" form:"shipping_status"`
+	Page           int64  `json:"-" form:"page"`
+	Limit          int64  `json:"-" form:"limit"`
+	OrderBy        string `json:"-" form:"order_by"`
+	OrderDesc      bool   `json:"-" form:"order_desc"`
 }
 
 type BatchUpdateOrderStatusReq struct {
-	OrderIDs []string `json:"order_ids" validate:"required,min=1"`
-	Status   string   `json:"status" validate:"required"`
+	OrderIDs       []string `json:"order_ids" validate:"required,min=1"`
+	Status         *string  `json:"status,omitempty"`
+	PaymentStatus  *string  `json:"payment_status,omitempty"`
+	ShippingStatus *string  `json:"shipping_status,omitempty"`
 }
 
 type BatchUpdateOrderStatusRes struct {

@@ -216,9 +216,28 @@ func (s *orderService) BatchUpdateOrderStatus(ctx context.Context, req *domain.B
 		return nil, err
 	}
 
-	status := model.OrderStatus(req.Status)
-	if !status.IsValid() {
-		return nil, apperror.ErrBadRequest
+	hasUpdate := false
+	if req.Status != nil {
+		if !model.OrderStatus(*req.Status).IsValid() {
+			return nil, apperror.ErrBadRequest
+		}
+		hasUpdate = true
+	}
+	if req.PaymentStatus != nil {
+		if !model.PaymentStatus(*req.PaymentStatus).IsValid() {
+			return nil, apperror.ErrBadRequest
+		}
+		hasUpdate = true
+	}
+	if req.ShippingStatus != nil {
+		if !model.ShippingStatus(*req.ShippingStatus).IsValid() {
+			return nil, apperror.ErrBadRequest
+		}
+		hasUpdate = true
+	}
+
+	if !hasUpdate {
+		return nil, apperror.WrapMessage(apperror.ErrBadRequest, nil, "At least one status field required")
 	}
 
 	res := &domain.BatchUpdateOrderStatusRes{
@@ -235,25 +254,37 @@ func (s *orderService) BatchUpdateOrderStatus(ctx context.Context, req *domain.B
 			continue
 		}
 
-		order.Status = status
-		if err := s.repo.UpdateOrder(ctx, order); err != nil {
-			res.Failed++
-			res.FailedIDs = append(res.FailedIDs, orderID)
-			continue
+		updated := false
+		if req.Status != nil {
+			newStatus := model.OrderStatus(*req.Status)
+			if order.Status != newStatus {
+				order.Status = newStatus
+				updated = true
+			}
+		}
+		if req.PaymentStatus != nil {
+			newStatus := model.PaymentStatus(*req.PaymentStatus)
+			if order.PaymentStatus != newStatus {
+				order.PaymentStatus = newStatus
+				updated = true
+			}
+		}
+		if req.ShippingStatus != nil {
+			newStatus := model.ShippingStatus(*req.ShippingStatus)
+			if order.ShippingStatus != newStatus {
+				order.ShippingStatus = newStatus
+				updated = true
+			}
 		}
 
-		res.Updated++
-
-		go func(oID, uID string, st model.OrderStatus) {
-			user, err := s.userRepo.GetUserByID(ctx, uID)
-			if err != nil {
-				logger.Error("Failed to get user for notification: ", err)
-				return
+		if updated {
+			if err := s.repo.UpdateOrder(ctx, order); err != nil {
+				res.Failed++
+				res.FailedIDs = append(res.FailedIDs, orderID)
+				continue
 			}
-			if err := s.notifier.SendOrderStatusChanged(ctx, oID, user.Email, string(st)); err != nil {
-				logger.Error("Failed to send order status changed notification: ", err)
-			}
-		}(order.ID, order.UserID, status)
+			res.Updated++
+		}
 	}
 
 	return res, nil
