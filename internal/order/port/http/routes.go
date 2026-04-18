@@ -36,6 +36,8 @@ func Routes(r *gin.RouterGroup, db dbs.Database, validator validation.Validation
 		orderRoute.GET("", orderHandler.GetOrders)
 		orderRoute.PUT("/:id/cancel", orderHandler.CancelOrder)
 		orderRoute.PUT("/:id/status", adminMiddleware, orderHandler.UpdateOrderStatus)
+		orderRoute.GET("/admin", adminMiddleware, orderHandler.GetAllOrders)
+		orderRoute.PUT("/batch-status", adminMiddleware, orderHandler.BatchUpdateOrderStatus)
 	}
 
 	couponRoute := r.Group("/coupons", authMiddleware)

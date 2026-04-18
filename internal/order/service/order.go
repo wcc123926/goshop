@@ -22,8 +22,10 @@ type OrderService interface {
 	PlaceOrder(ctx context.Context, req *domain.PlaceOrderReq) (*model.Order, error)
 	GetOrderByID(ctx context.Context, id string) (*model.Order, error)
 	GetMyOrders(ctx context.Context, req *domain.ListOrderReq) ([]*model.Order, *paging.Pagination, error)
+	GetAllOrders(ctx context.Context, req *domain.ListAdminOrderReq) ([]*model.Order, *paging.Pagination, error)
 	CancelOrder(ctx context.Context, orderID, userID string) (*model.Order, error)
 	UpdateOrderStatus(ctx context.Context, orderID string, status model.OrderStatus) (*model.Order, error)
+	BatchUpdateOrderStatus(ctx context.Context, req *domain.BatchUpdateOrderStatusReq) (*domain.BatchUpdateOrderStatusRes, error)
 }
 
 type orderService struct {
@@ -151,6 +153,15 @@ func (s *orderService) GetMyOrders(ctx context.Context, req *domain.ListOrderReq
 	return orders, pagination, err
 }
 
+func (s *orderService) GetAllOrders(ctx context.Context, req *domain.ListAdminOrderReq) ([]*model.Order, *paging.Pagination, error) {
+	orders, pagination, err := s.repo.GetAllOrders(ctx, req)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return orders, pagination, err
+}
+
 func (s *orderService) UpdateOrderStatus(ctx context.Context, orderID string, status model.OrderStatus) (*model.Order, error) {
 	order, err := s.repo.GetOrderByID(ctx, orderID, false)
 	if err != nil {
@@ -198,4 +209,52 @@ func (s *orderService) CancelOrder(ctx context.Context, orderID, userID string) 
 	}
 
 	return order, nil
+}
+
+func (s *orderService) BatchUpdateOrderStatus(ctx context.Context, req *domain.BatchUpdateOrderStatusReq) (*domain.BatchUpdateOrderStatusRes, error) {
+	if err := s.validator.ValidateStruct(req); err != nil {
+		return nil, err
+	}
+
+	status := model.OrderStatus(req.Status)
+	if !status.IsValid() {
+		return nil, apperror.ErrBadRequest
+	}
+
+	res := &domain.BatchUpdateOrderStatusRes{
+		Updated:   0,
+		Failed:    0,
+		FailedIDs: []string{},
+	}
+
+	for _, orderID := range req.OrderIDs {
+		order, err := s.repo.GetOrderByID(ctx, orderID, false)
+		if err != nil {
+			res.Failed++
+			res.FailedIDs = append(res.FailedIDs, orderID)
+			continue
+		}
+
+		order.Status = status
+		if err := s.repo.UpdateOrder(ctx, order); err != nil {
+			res.Failed++
+			res.FailedIDs = append(res.FailedIDs, orderID)
+			continue
+		}
+
+		res.Updated++
+
+		go func(oID, uID string, st model.OrderStatus) {
+			user, err := s.userRepo.GetUserByID(ctx, uID)
+			if err != nil {
+				logger.Error("Failed to get user for notification: ", err)
+				return
+			}
+			if err := s.notifier.SendOrderStatusChanged(ctx, oID, user.Email, string(st)); err != nil {
+				logger.Error("Failed to send order status changed notification: ", err)
+			}
+		}(order.ID, order.UserID, status)
+	}
+
+	return res, nil
 }

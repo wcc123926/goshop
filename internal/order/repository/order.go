@@ -15,6 +15,7 @@ type OrderRepository interface {
 	CreateOrder(ctx context.Context, userID string, lines []*model.OrderLine, couponCode string, discountAmount float64) (*model.Order, error)
 	GetOrderByID(ctx context.Context, id string, preload bool) (*model.Order, error)
 	GetMyOrders(ctx context.Context, req *domain.ListOrderReq) ([]*model.Order, *paging.Pagination, error)
+	GetAllOrders(ctx context.Context, req *domain.ListAdminOrderReq) ([]*model.Order, *paging.Pagination, error)
 	UpdateOrder(ctx context.Context, order *model.Order) error
 }
 
@@ -118,6 +119,46 @@ func (r *orderRepo) GetMyOrders(ctx context.Context, req *domain.ListOrderReq) (
 		ctx,
 		&orders,
 		dbs.WithPreload([]string{"Lines", "Lines.Product"}),
+		dbs.WithQuery(query...),
+		dbs.WithLimit(int(pagination.Limit)),
+		dbs.WithOffset(int(pagination.Skip)),
+		dbs.WithOrder(order),
+	); err != nil {
+		return nil, nil, err
+	}
+
+	return orders, pagination, nil
+}
+
+func (r *orderRepo) GetAllOrders(ctx context.Context, req *domain.ListAdminOrderReq) ([]*model.Order, *paging.Pagination, error) {
+	var query []dbs.Query
+	if req.Code != "" {
+		query = append(query, dbs.NewQuery("code = ?", req.Code))
+	}
+	if req.Status != "" {
+		query = append(query, dbs.NewQuery("status = ?", req.Status))
+	}
+
+	order := "created_at"
+	if req.OrderBy != "" {
+		order = req.OrderBy
+		if req.OrderDesc {
+			order += " DESC"
+		}
+	}
+
+	var total int64
+	if err := r.db.Count(ctx, &model.Order{}, &total, dbs.WithQuery(query...)); err != nil {
+		return nil, nil, err
+	}
+
+	pagination := paging.New(req.Page, req.Limit, total)
+
+	var orders []*model.Order
+	if err := r.db.Find(
+		ctx,
+		&orders,
+		dbs.WithPreload([]string{"Lines", "Lines.Product", "User"}),
 		dbs.WithQuery(query...),
 		dbs.WithLimit(int(pagination.Limit)),
 		dbs.WithOffset(int(pagination.Skip)),

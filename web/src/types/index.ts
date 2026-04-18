@@ -239,3 +239,14 @@ export interface OrdersQueryParams {
   page?: number
   limit?: number
 }
+
+export interface BatchUpdateOrderStatusRequest {
+  order_ids: string[]
+  status: string
+}
+
+export interface BatchUpdateOrderStatusResponse {
+  updated: number
+  failed: number
+  failed_ids?: string[]
+}
