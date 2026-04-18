@@ -2,6 +2,18 @@
 -- Run: psql -U postgres -d goshop -f scripts/seed.sql
 
 -- ============================================================
+-- Users (Admin + Customers)
+-- ============================================================
+-- Password for all test users: test123456
+INSERT INTO users (id, email, password, role, created_at, updated_at)
+VALUES
+  ('user-admin', 'admin@goshop.com', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iAt6Z5E', 'admin', NOW(), NOW()),
+  ('user-customer-1', 'customer1@goshop.com', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iAt6Z5E', 'customer', NOW(), NOW()),
+  ('user-customer-2', 'customer2@goshop.com', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iAt6Z5E', 'customer', NOW(), NOW()),
+  ('user-customer-3', 'customer3@goshop.com', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iAt6Z5E', 'customer', NOW(), NOW())
+ON CONFLICT (email) DO NOTHING;
+
+-- ============================================================
 -- Categories
 -- ============================================================
 INSERT INTO categories (id, name, slug, description, created_at, updated_at)
@@ -175,5 +187,94 @@ VALUES
    49.99, 85, 4.6, 260, true,
    '["https://images.unsplash.com/photo-1559591937-3ae0d5e5b5b7?w=800"]',
    'cat-beauty', NOW(), NOW())
+
+ON CONFLICT DO NOTHING;
+
+-- ============================================================
+-- Demo Orders (for Admin Dashboard)
+-- Covers various status combinations for demonstration
+-- ============================================================
+
+-- Order 1: 新订单 - 待支付, 待发货 (典型场景：刚下单)
+INSERT INTO orders (id, code, user_id, status, payment_status, shipping_status, total_price, discount_amount, final_price, coupon_code, created_at, updated_at)
+VALUES
+  ('order-001', 'SO000001', 'user-customer-1', 'new', 'pending', 'pending', 999.99, 0, 999.99, '', NOW() - INTERVAL '10 minutes', NOW() - INTERVAL '10 minutes'),
+
+-- Order 2: 新订单 - 已支付, 待发货 (典型场景：刚支付, 等待发货)
+  ('order-002', 'SO000002', 'user-customer-1', 'new', 'paid', 'pending', 1199.99, 0, 1199.99, '', NOW() - INTERVAL '1 hour', NOW() - INTERVAL '1 hour'),
+
+-- Order 3: 新订单 - 已支付, 待发货 (同2, 用于批量操作演示)
+  ('order-003', 'SO000003', 'user-customer-2', 'new', 'paid', 'pending', 1299.99, 0, 1299.99, '', NOW() - INTERVAL '2 hours', NOW() - INTERVAL '2 hours'),
+
+-- Order 4: 新订单 - 已支付, 待发货 (同2, 用于批量操作演示)
+  ('order-004', 'SO000004', 'user-customer-2', 'new', 'paid', 'pending', 349.99, 0, 349.99, '', NOW() - INTERVAL '3 hours', NOW() - INTERVAL '3 hours'),
+
+-- Order 5: 处理中 - 已支付, 备货中 (典型场景：仓库备货)
+  ('order-005', 'SO000005', 'user-customer-3', 'in-progress', 'paid', 'processing', 1099.99, 0, 1099.99, '', NOW() - INTERVAL '1 day', NOW() - INTERVAL '1 day'),
+
+-- Order 6: 处理中 - 已支付, 备货中 (同5, 用于批量操作演示)
+  ('order-006', 'SO000006', 'user-customer-3', 'in-progress', 'paid', 'processing', 1599.99, 0, 1599.99, '', NOW() - INTERVAL '1.5 days', NOW() - INTERVAL '1.5 days'),
+
+-- Order 7: 处理中 - 已支付, 已发货 (典型场景：物流运输中)
+  ('order-007', 'SO000007', 'user-customer-1', 'in-progress', 'paid', 'shipped', 29.99, 0, 29.99, '', NOW() - INTERVAL '2 days', NOW() - INTERVAL '12 hours'),
+
+-- Order 8: 处理中 - 已支付, 已发货 (同7, 用于批量操作演示)
+  ('order-008', 'SO000008', 'user-customer-1', 'in-progress', 'paid', 'shipped', 59.99, 0, 59.99, '', NOW() - INTERVAL '2.5 days', NOW() - INTERVAL '18 hours'),
+
+-- Order 9: 完成 - 已支付, 已送达 (典型场景：交易完成)
+  ('order-009', 'SO000009', 'user-customer-2', 'done', 'paid', 'delivered', 89.99, 0, 89.99, '', NOW() - INTERVAL '3 days', NOW() - INTERVAL '1 day'),
+
+-- Order 10: 完成 - 已支付, 已送达 (同9, 历史订单)
+  ('order-010', 'SO000010', 'user-customer-2', 'done', 'paid', 'delivered', 179.99, 0, 179.99, '', NOW() - INTERVAL '4 days', NOW() - INTERVAL '2 days'),
+
+-- Order 11: 取消 - 待支付, 待发货 (典型场景：用户下单后未支付取消)
+  ('order-011', 'SO000011', 'user-customer-3', 'cancelled', 'pending', 'pending', 699.99, 0, 699.99, '', NOW() - INTERVAL '5 days', NOW() - INTERVAL '4.5 days'),
+
+-- Order 12: 取消 - 已退款, 已退货 (典型场景：退货退款)
+  ('order-012', 'SO000012', 'user-customer-3', 'cancelled', 'refunded', 'returned', 39.99, 0, 39.99, '', NOW() - INTERVAL '6 days', NOW() - INTERVAL '5 days')
+
+ON CONFLICT DO NOTHING;
+
+-- ============================================================
+-- Demo Order Lines
+-- ============================================================
+INSERT INTO order_lines (id, order_id, product_id, quantity, price, created_at, updated_at)
+VALUES
+-- Order 1: iPhone 15 Pro
+  ('line-001', 'order-001', 'prod-001', 1, 999.99, NOW() - INTERVAL '10 minutes', NOW() - INTERVAL '10 minutes'),
+
+-- Order 2: Samsung Galaxy S24 Ultra
+  ('line-002', 'order-002', 'prod-002', 1, 1199.99, NOW() - INTERVAL '1 hour', NOW() - INTERVAL '1 hour'),
+
+-- Order 3: MacBook Air M3
+  ('line-003', 'order-003', 'prod-003', 1, 1299.99, NOW() - INTERVAL '2 hours', NOW() - INTERVAL '2 hours'),
+
+-- Order 4: Sony WH-1000XM5
+  ('line-004', 'order-004', 'prod-004', 1, 349.99, NOW() - INTERVAL '3 hours', NOW() - INTERVAL '3 hours'),
+
+-- Order 5: iPad Pro
+  ('line-005', 'order-005', 'prod-005', 1, 1099.99, NOW() - INTERVAL '1 day', NOW() - INTERVAL '1 day'),
+
+-- Order 6: Dell XPS 15
+  ('line-006', 'order-006', 'prod-006', 1, 1599.99, NOW() - INTERVAL '1.5 days', NOW() - INTERVAL '1.5 days'),
+
+-- Order 7: White T-Shirt
+  ('line-007', 'order-007', 'prod-007', 1, 29.99, NOW() - INTERVAL '2 days', NOW() - INTERVAL '12 hours'),
+
+-- Order 8: Slim Fit Jeans
+  ('line-008', 'order-008', 'prod-008', 1, 59.99, NOW() - INTERVAL '2.5 days', NOW() - INTERVAL '18 hours'),
+
+-- Order 9: Instant Pot
+  ('line-009', 'order-009', 'prod-011', 1, 89.99, NOW() - INTERVAL '3 days', NOW() - INTERVAL '1 day'),
+
+-- Order 10: Nespresso + Dyson
+  ('line-010', 'order-010', 'prod-012', 1, 179.99, NOW() - INTERVAL '4 days', NOW() - INTERVAL '2 days'),
+
+-- Order 11: Waterproof Jacket x2 + Running Shorts
+  ('line-011', 'order-011', 'prod-009', 2, 129.99, NOW() - INTERVAL '5 days', NOW() - INTERVAL '4.5 days'),
+  ('line-012', 'order-011', 'prod-010', 1, 39.99, NOW() - INTERVAL '5 days', NOW() - INTERVAL '4.5 days'),
+
+-- Order 12: Running Shoes
+  ('line-013', 'order-012', 'prod-018', 1, 39.99, NOW() - INTERVAL '6 days', NOW() - INTERVAL '5 days')
 
 ON CONFLICT DO NOTHING;
