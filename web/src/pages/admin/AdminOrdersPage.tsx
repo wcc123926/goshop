@@ -34,10 +34,10 @@ const SHIPPING_STATUS_COLORS: Record<string, string> = {
 }
 
 const STATUS_LABELS: Record<string, string> = {
-  new: 'New',
-  'in-progress': 'In Progress',
-  done: 'Done',
-  cancelled: 'Cancelled',
+  new: '新建',
+  'in-progress': '处理中',
+  done: '已完成',
+  cancelled: '已取消',
 }
 
 const PAYMENT_STATUS_LABELS: Record<string, string> = {
@@ -658,7 +658,7 @@ export default function AdminOrdersPage() {
                     {order.lines?.length || 0} 件
                   </td>
                   <td className="px-4 py-3 font-semibold text-gray-900">
-                    ¥{order.total_price?.toFixed(2)}
+                    ${order.total_price?.toFixed(2)}
                   </td>
                   <td className="px-4 py-3 text-gray-500">
                     {new Date(order.created_at).toLocaleDateString('zh-CN', {
