@@ -4,9 +4,17 @@ import (
 	"time"
 )
 
+type UserRole string
+
+const (
+	UserRoleAdmin    UserRole = "admin"
+	UserRoleCustomer UserRole = "customer"
+)
+
 type User struct {
 	ID        string    `json:"id"`
 	Email     string    `json:"email"`
+	Role      UserRole  `json:"role"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
